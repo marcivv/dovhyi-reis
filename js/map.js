@@ -106,7 +106,12 @@ function nearRoad(x,z,max=100,filter){Q.d=1e9;Q.e=null;const ci=Math.floor(x/RC)
 const cityAt=(x,z,m=90)=>{for(const c of CITIES)if(Math.abs(x-c.x)<c.hx+m&&Math.abs(z-c.z)<c.hz+m)return c;return null};
 function groundH(x,z){let h=natH(x,z);const q=nearRoad(x,z,75);if(q&&!q.br&&!q.e.street){const in0=q.e.hw+11,w=1-sstep(in0,in0+clamp(Math.abs(h-q.y)*2.4,18,62),q.d);h=lerp(h,q.y-.4,w)}else if(q&&q.br)h=Math.min(h,q.y-4);return h}
 // height the wheels stand on
-function driveH(x,z){const c=cityAt(x,z,60);if(c)return c.y+.1;const l=flatHash.get(Math.floor(x/FL)*1000+Math.floor(z/FL));if(l)for(const f of l)if(!f.city&&Math.abs(x-f.x)<=f.hx&&Math.abs(z-f.z)<=f.hz)return f.y+.1;const q=nearRoad(x,z,40);if(q){const o=q.d-q.e.hw;if(o<1||q.br)return q.y+.08;if(o<9)return lerp(q.y+.08,q.y-.4,o/9)}return groundH(x,z)}
+// the drawn ground is a net with a 12 m mesh: the wheels stand on that net, not on the exact formula
+const gridC=new Map();
+function gridH(i,j){const k=i*65536+j;let h=gridC.get(k);if(h===undefined){if(gridC.size>6000)gridC.clear();gridC.set(k,h=groundH(i*12,j*12))}return h}
+function meshH(x,z){const u=x/12,v=z/12,i=Math.floor(u),j=Math.floor(v),a=u-i,b=v-j,B=gridH(i+1,j),C=gridH(i,j+1);if(a+b<=1){const A=gridH(i,j);return A+a*(B-A)+b*(C-A)}const D=gridH(i+1,j+1);return D+(1-a)*(C-D)+(1-b)*(B-D)}
+function driveH(x,z){const c=cityAt(x,z,60);if(c)return c.y+.1;const l=flatHash.get(Math.floor(x/FL)*1000+Math.floor(z/FL));if(l)for(const f of l)if(!f.city&&Math.abs(x-f.x)<=f.hx&&Math.abs(z-f.z)<=f.hz)return f.y+.1;const q=nearRoad(x,z,40);if(q){const o=q.d-q.e.hw,y=q.y+.08;if(o<1)return y;if(!q.br&&o<6)return lerp(y,meshH(x,z),o/6)}return meshH(x,z)}
+const ROUNDS=M.nodes.filter(n=>n.type==='round'),ISLE=15.6,WATER=-.7;
 const edgePos=(e,s,o)=>{const f=clamp(s/e.step,0,e.n-1.0001),i=f|0,t=f-i;o.x=lerp(e.X[i],e.X[i+1],t);o.z=lerp(e.Z[i],e.Z[i+1],t);o.y=lerp(e.Y[i],e.Y[i+1],t);o.tx=lerp(e.TX[i],e.TX[i+1],t);o.tz=lerp(e.TZ[i],e.TZ[i+1],t);return o};
 const edgeKm=e=>e.len*(e.street||e.link?WORLD.cityScale:WORLD.scale)/1000, edgeLimit=e=>e.street||e.link?50:e.type==='H'?90:80;
 
@@ -172,4 +177,4 @@ function route(from,to,avoid){ // from:{x,z,h}, to:{x,z}; returns edges in order
     for(const e of n.edges){if(e===A.e&&!pr[n.id])continue;const m=e.a===n?e.b:e.a;push(m,g[n.id]+cost(e)+.012,{n,e})}}
   if(!bn)return null;const legs=[];let n=bn;legs.unshift({e:B.e,d:B.e.a===n?1:-1,s0:B.e.a===n?0:B.e.len,s1:B.s});while(pr[n.id]){const{n:m,e}=pr[n.id];legs.unshift({e,d:e.a===m?1:-1,s0:e.a===m?0:e.len,s1:e.a===m?e.len:0});n=m}
   legs.unshift({e:A.e,d:A.e.b===n?1:-1,s0:A.s,s1:A.e.b===n?A.e.len:0});let km=0;for(const l of legs)km+=Math.abs(l.s1-l.s0)*edgeKm(l.e)/l.e.len;return{legs,km}}
-if(typeof module!=='undefined')module.exports={M,CITIES,COMPANIES,WORLD,route,groundH,driveH,natH,rawH,nearRoad,riverD,coastD,RV,edgeKm,edgeLimit,RNG,hash2,noise,cityAt,mountM};
+if(typeof module!=='undefined')module.exports={meshH,ROUNDS,M,CITIES,COMPANIES,WORLD,route,groundH,driveH,natH,rawH,nearRoad,riverD,coastD,RV,edgeKm,edgeLimit,RNG,hash2,noise,cityAt,mountM};

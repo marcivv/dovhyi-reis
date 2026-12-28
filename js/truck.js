@@ -12,7 +12,7 @@ class Trailer{constructor(scene,type,color,color2){this.type=type;this.color=col
   set(kx,kz,h){this.kx=kx;this.kz=kz;this.h=h;this.x=kx-Math.sin(h)*this.L;this.z=kz-Math.cos(h)*this.L;this.sync(0)}
   box(){const a=this.meta.front,b=this.meta.end,m=-(a+b)/2;return{x:this.kx+Math.sin(this.h)*m,z:this.kz+Math.cos(this.h)*m,hx:1.28,hz:(b-a)/2,a:this.h}}
   center(){return{x:this.kx-Math.sin(this.h)*5.4,z:this.kz-Math.cos(this.h)*5.4}}
-  sync(dist,yk){const ya=driveH(this.x,this.z),y0=yk==null?driveH(this.kx,this.kz):yk;const rx=Math.cos(this.h),rz=-Math.sin(this.h),rl=Math.atan2(driveH(this.x+rx,this.z+rz)-driveH(this.x-rx,this.z-rz),2);this.roll+=(rl-this.roll)*.2;const p=Math.atan2(ya-y0,this.L);this.pitch=this.pitch==null?p:this.pitch+(p-this.pitch)*.25;this.g.position.set(this.kx,y0,this.kz);this.g.rotation.set(this.pitch,this.h,-this.roll,'YXZ');this.spin+=dist/WR;for(const w of this.wh)w.children[0].rotation.x=w.rotation.y?-this.spin:this.spin;if(this.g.parts.legs)this.g.parts.legs.position.y=this.meta.leg?(this.att?0:this.meta.leg):this.att?.45:0}
+  sync(dist,yk){const ya=driveH(this.x,this.z),y0=yk==null?driveH(this.kx,this.kz):yk;const rx=Math.cos(this.h),rz=-Math.sin(this.h),rl=Math.atan2(driveH(this.x+rx,this.z+rz)-driveH(this.x-rx,this.z-rz),2);this.roll+=(rl-this.roll)*.2;const p=Math.atan2(ya-y0,this.L);this.pitch=this.pitch==null?p:this.pitch+(p-this.pitch)*.25;this.g.position.set(this.kx,y0,this.kz);this.g.rotation.set(this.pitch,this.h,-this.roll+(this.lean||0),'YXZ');this.spin+=dist/WR;for(const w of this.wh)w.children[0].rotation.x=w.rotation.y?-this.spin:this.spin;if(this.g.parts.legs)this.g.parts.legs.position.y=this.meta.leg?(this.att?0:this.meta.leg):this.att?.45:0}
   dispose(){this.scene.remove(this.g);this.g.traverse(m=>{if(m.isMesh&&!m.geometry.userData.keep)m.geometry.dispose()})}}
 const pgC={};function partGeoAll(n){return pgC[n]||(pgC[n]=MODELS[n].body.map(q=>{const g=partGeo(q);g.userData.keep=1;return[g,q.m]}))}
 function wheelMesh(wg,mats){const o=new THREE.Group(),i=new THREE.Group();for(const[g,m]of wg){const q=new THREE.Mesh(g,mats[m]);q.castShadow=true;i.add(q)}o.add(i);return o}
@@ -38,16 +38,19 @@ step(dt,inp,env){const sp=this.sp,m=this.mass(),g=9.81;const fuelOk=this.own.fue
   if(this.cruise){if(brk>.05||this.hand||this.rev||!this.eng)this.cruise=0;else{const e=this.cruise-this.v;if(thr<.05){thr=clamp(e*.9+.25,0,1);if(e<-1)brk=Math.max(brk,clamp(-e*.05,0,.25))}}}
   if(!this.eng||!fuelOk){thr=0;if(!fuelOk)this.eng=false}
   if(this.hand&&thr>.1&&!this.manual&&V<.3&&inp.t+inp.b>.2)this.hand=false;
-  this.thr+=(thr-this.thr)*Math.min(1,dt*6);this.brk+=(brk-this.brk)*Math.min(1,dt*7);
+  this.thr+=(thr-this.thr)*Math.min(1,dt*6);this.lo=clamp((m-9000)/29000,0,1);this.brk+=(brk-this.brk)*Math.min(1,dt*lerp(8,3.4,this.lo));
   // gearbox
   const NG=sp.gears,top=RAT.length-NG,ratio=this.rev?12.5:RAT[top+this.gear-1]||RAT[0],k=ratio*FIN/WR*9.549;let r=V*k;if(this.shift>0)this.shift-=dt;
   if(!this.manual&&!this.rev&&this.shift<=0){const up=1180+this.thr*430,dn=880+this.thr*190;if(r>up&&this.gear<NG){this.gear+=this.gear<5&&this.thr<.9?Math.min(2,NG-this.gear):1;this.shift=.42}else if(r<dn&&this.gear>1){const want=()=>V*RAT[top+this.gear-1]*FIN/WR*9.549;while(this.gear>1&&want()<dn+60)this.gear--;this.shift=.36}}
   const slip=r<620?620+this.thr*480:r;this.rpm+=((this.eng?clamp(this.shift>0?650+r*.35:slip,600,2350):0)-this.rpm)*Math.min(1,dt*(this.shift>0?5:8));
   const u=this.rpm,cur=u<1000?lerp(.72,1,clamp((u-600)/400,0,1)):u<1420?1:lerp(1,.0,clamp((u-1420)/780,0,1)**1.35);let F=0;const Tm=sp.hp*4.85*(1-this.own.dmg*.35);
-  if(this.eng&&this.shift<=0)F=this.thr*(sp.ev?Math.min(sp.hp*735*.95/Math.max(V,2.2),78000):Tm*cur*ratio*FIN/WR*.9)*1.28;F=Math.min(F,88000*env.grip*sp.grip);if(this.manual&&this.gear===0)F=0;
-  const slope=Math.sin(this.slope||0)*m*g; // positive = uphill
-  const off=env.off,roll=(.0062+off*.055)*m*g+(this.own.dmg>.6?2500:0),drag=3.9*V*V,dir=this.v>0?1:this.v<0?-1:0;
-  let a=(this.rev?-F:F)/m-slope/m-dir*(drag+roll)/m;const eb=this.eng&&this.thr<.03&&!this.cruise?(.16+(inp.eb?1.15:0))*clamp(V/6,0,1):0;const bmax=6.4*sp.brk*Math.min(1,env.grip*sp.grip)*(this.air>.25?1:.55);const B=this.brk*bmax+(this.hand?3.4:0)+eb;
+  if(this.eng&&this.shift<=0)F=this.thr*(sp.ev?Math.min(sp.hp*735*.95/Math.max(V,2.2),78000):Tm*cur*ratio*FIN/WR*.9)*1.28;F=Math.min(F,(env.off?52000:88000)*env.grip*sp.grip);if(this.manual&&this.gear===0)F=0;
+  let slope=Math.sin(this.slope||0)*m*g; // positive = uphill
+  const off=env.off,roll=(.0062+off*.055)*m*g+(this.own.dmg>.6?2500:0),drag=3.9*V*V;
+  // crawling off the road the truck always climbs back out, however steep the ditch is
+  if(off&&F>0&&V<4){const q=this.rev?-1:1,top=Math.max(0,F-roll-m*.35)+Math.max(0,V-2.5)*2e5;if(slope*q>top)slope=top*q;if(F<roll+m*.35)F+=(roll+m*.35-F)*this.thr*(V<2?1:0)}
+  const dir=this.v>0?1:this.v<0?-1:0;
+  let a=(this.rev?-F:F)/m-slope/m-dir*(drag+roll)/m;const eb=this.eng&&this.thr<.03&&!this.cruise?(.16+(inp.eb?1.15:0))*clamp(V/6,0,1):0;const bmax=lerp(7,5,this.lo)*sp.brk*Math.min(1,env.grip*sp.grip)*(this.air>.25?1:.55);const B=this.brk*bmax+(this.hand?3.4:0)+eb;
   let v=this.v+a*dt;if(B>0){const q=B*dt;v=Math.abs(v)<=q+(this.hand||this.brk>.1?.02:0)?0:v-Math.sign(v)*q}if(this.v===0&&!F&&Math.abs(a*dt)<.02&&(Math.abs(slope)<m*g*.02))v=0;const acc=(v-this.v)/dt;this.v=clamp(v,-6.5,41);this.acc=acc;
   this.air=clamp(this.air+dt*(.05-this.brk*.025*(V>.5?1:.2)),.1,1);
   // steering
@@ -69,12 +72,16 @@ collide(dt,env){const bs=[this.box()];if(this.tr)bs.push(this.tr.box());bs.forEa
     for(const t of env.parked)if(t!==this.tr){if(!w){const kp=this.kpos(),d=Math.hypot(kp.x-t.kx,kp.z-t.kz);if(d<5.5&&Math.abs(wrapA(this.h-t.h))<.7)continue}const tb=t.box(),p=obbHit(b,tb);if(p){this.shove(p.x,p.z,w);b=w?this.tr.box():this.box()}}
     // friends' trucks push back but do no damage
     if(env.mates)for(const m of env.mates){const p=obbHit(b,m);if(p){const n=this.hits.length;this.shove(p.x,p.z,w);this.hits.length=n;b=w?this.tr.box():this.box()}}
+    // the island of a roundabout
+    for(const n of ROUNDS){if(Math.abs(n.x-b.x)>30||Math.abs(n.z-b.z)>30)continue;let m=ISLE,px=0,pz=0;for(const u of[-1,1])for(let v=-1;v<=1;v+=.25){const cx=b.x+Math.cos(b.a)*b.hx*u+Math.sin(b.a)*b.hz*v-n.x,cz=b.z-Math.sin(b.a)*b.hx*u+Math.cos(b.a)*b.hz*v-n.z,d=Math.hypot(cx,cz);if(d<m){m=d;px=cx/(d||1);pz=cz/(d||1)}}if(m<ISLE){const k=Math.min(.6,ISLE-m);this.shove(px*k,pz*k,w);b=w?this.tr.box():this.box()}}
+    // water, a wall of rock and the edge of the world stop the end that goes first
+    if(Math.abs(this.v)>.05&&(this.v>0?!w:w===bs.length-1)){const k=Math.sign(this.v),X=b.x+Math.sin(b.a)*(b.hz+.3)*k,Z=b.z+Math.cos(b.a)*(b.hz+.3)*k,X2=X+Math.sin(b.a)*1.6*k,Z2=Z+Math.cos(b.a)*1.6*k,h=driveH(X2,Z2),wet=h<WATER||X2<60||Z2<60||X2>WORLD.w-60||Z2>WORLD.d-60;if(wet||h-driveH(X,Z)>1.25){this.shove(-Math.sin(b.a)*k*.12,-Math.cos(b.a)*k*.12,w);this.v=0;this.stop=wet?1:2;b=w?this.tr.box():this.box()}}
     // guard rails and median
     const q0=nearRoad(b.x,b.z,30);if(q0&&!q0.e.street&&!q0.e.link){const e=q0.e,L=railLat(e),lc=q0.lat;for(const u of[-1,1])for(const v of[-1,0,1]){const cx=b.x+Math.cos(b.a)*b.hx*u+Math.sin(b.a)*b.hz*v,cz=b.z-Math.sin(b.a)*b.hx*u+Math.cos(b.a)*b.hz*v,q=nearRoad(cx,cz,30,f=>f===e);if(!q||q.s<e.sA+4||q.s>e.sB-4)continue;const s=Math.sign(q.lat),al=Math.abs(q.lat);let push=0;if(Math.abs(lc)<L&&al>L-.12&&al<L+2.4&&railAt(e,q.i,s))push=-(al-L+.12)*s;else if(e.type==='H'&&Math.sign(lc)!==s&&al<3.5)push=-q.lat-Math.sign(-lc)*.2;if(push){this.shove(-q.tz*push,q.tx*push,w);b=w?this.tr.box():this.box();break}}}})}
 sync(dist,dt){const wb=this.meta.wb,fx=this.x+Math.sin(this.h)*wb,fz=this.z+Math.cos(this.h)*wb,yf=driveH(fx,fz),yr=driveH(this.x,this.z),rx=Math.cos(this.h),rz=-Math.sin(this.h),yl=driveH(this.x+rx+Math.sin(this.h)*wb*.5,this.z+rz+Math.cos(this.h)*wb*.5),y2=driveH(this.x-rx+Math.sin(this.h)*wb*.5,this.z-rz+Math.cos(this.h)*wb*.5);const tp=Math.atan2(yf-yr,wb),tr=Math.atan2(yl-y2,2);this.slope=(this.slope||0)+(tp-(this.slope||0))*Math.min(1,dt*8);const y=yf;if(this.y0==null){this.y0=y;this.gp=tp;this.gr=tr}const rough=this.offR||0;this.y0+=(y-this.y0)*Math.min(1,dt*18);this.gp+=(tp-this.gp)*Math.min(1,dt*9);this.gr+=(tr-this.gr)*Math.min(1,dt*9);
   // cab body motion on springs
-  const ap=clamp((this.acc||0)*-.006,-.035,.035),ar=clamp((this.lat||0)*.012,-.05,.05);const j=(rough*.6+.035)*Math.min(1,Math.abs(this.v)/8);this.vp+=((ap-this.pitch)*70-this.vp*9+(Math.random()-.5)*j*7)*dt;this.pitch+=this.vp*dt;this.vr+=((ar-this.roll)*55-this.vr*8+(Math.random()-.5)*j*6)*dt;this.roll+=this.vr*dt;
-  this.g.position.set(fx,this.y0,fz);this.g.rotation.set(-this.gp,this.h,-this.gr,'YXZ');this.body.rotation.set(this.pitch*.6,0,this.roll*.7);this.cab.rotation.copy(this.body.rotation);
+  const ap=clamp((this.acc||0)*-.011,-.045,.06),ar=clamp((this.lat||0)*.018,-.075,.075);const j=(rough*.6+.035)*Math.min(1,Math.abs(this.v)/8);this.vp+=((ap-this.pitch)*58-this.vp*6+(Math.random()-.5)*j*7)*dt;this.pitch+=this.vp*dt;this.vr+=((ar-this.roll)*42-this.vr*5.5+(Math.random()-.5)*j*6)*dt;this.roll+=this.vr*dt;
+  this.g.position.set(fx,this.y0,fz);this.g.rotation.set(-this.gp,this.h,-this.gr,'YXZ');this.body.rotation.set(this.pitch*.75,0,this.roll*.8);if(this.tr){const t=this.tr,q=clamp((this.lat||0)*lerp(.008,.02,this.lo||0),-.06,.06);t.lv=(t.lv||0)+((q-(t.lean||0))*lerp(40,15,this.lo||0)-(t.lv||0)*3.4)*dt;t.lean=clamp((t.lean||0)+t.lv*dt,-.08,.08)};this.cab.rotation.copy(this.body.rotation);
   this.sp0=(this.sp0||0)+dist/WR;for(const w of this.wh){w.children[0].rotation.x=w.s>0?this.sp0:-this.sp0;w.rotation.y=(w.s<0?Math.PI:0)+(w.front?this.steer:0)}this.sw.rotation.y=0;this.sw.rotation.z=-this.steer*5.2;
   if(this.tr){const k=this.kpos();this.tr.sync(dist,lerp(this.y0,driveH(this.x,this.z),clamp((wb+0-(wb+this.k5))/wb,0,1)))}
   this.lamps(dt)}
