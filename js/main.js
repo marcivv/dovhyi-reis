@@ -157,7 +157,7 @@ tick(dt){const s=this.s,P=this.P;this.t+=dt;const q=this.q,rd=q&&q.d<q.e.hw+1.5|
   if(this.mode==='drive'){P.step(dt,inp,E);s.st.km+=P.kmG;this.time(dt*sc/3600)}else P.sync(0,dt);this.tf.ex=Net.on?Net.mates():[];const h=this.tf.update(dt,this.sg(),P,Math.round(G.q.tr*this.set.traf*(1-.45*G.night)*(this.city?1:.85)));for(const v of h){this.fine('crash',clamp(v/8,.4,2));P.hits.push(v*.8)}
   if(this.mode==='drive'){this.navig(dt);this.rules(dt);this.target()}this.weather(dt)},
 loop(t){requestAnimationFrame(q=>this.loop(q));if(!this.last){this.last=t;return}let dt=Math.min(.1,(t-this.last)/1000);this.last=t;if(dt<=0)return;
-  if(this.paused&&this.mode==='drive'){Snd.ready&&Snd.set(Snd.eg.gain,0);if(MapArt.row<MapArt.H){MapArt.step(20);if(MapArt.row>=MapArt.H&&UI.page==='ord')UI.render()}return}
+  if(this.paused&&this.mode==='drive'){Net.step(dt);Snd.ready&&Snd.set(Snd.eg.gain,0);if(MapArt.row<MapArt.H){MapArt.step(20);if(MapArt.row>=MapArt.H&&UI.page==='ord')UI.render()}return}
   const run=!this.modal;if(run){let r=dt;while(r>0){const d=Math.min(r,1/40);this.tick(d);r-=d}}else this.P.v*=.9;Net.step(dt);
   this.env();const P=this.P;const left=this.scn.update(P.x+Math.sin(P.h)*P.v*2,P.z+Math.cos(P.h)*P.v*2,this.busy?60:3.2);if(this.busy&&!left)this.busy=0;this.scn.updSignals(this.sg());if(MapArt.row<MapArt.H&&!left)MapArt.step(1.5);
   this.view(dt);this.updRain(dt);this.updMarks();

@@ -224,12 +224,12 @@ const Net = {
   // ---- every frame
   step(dt) {
     // the frame's own time keeps friends' motion even
-    if (!this.on) return; const now = Game.last || performance.now(), P = Game.P; let hn = 0; for (const m of this.mates0()) { m.step(dt, now); if (m.fl & 32 && m.D < 700) hn = Math.max(hn, .9 / (1 + m.D / 45)) } Snd.far(hn);
+    if (!this.on) return; const now = Game.last || performance.now(), P = Game.P; let hn = 0; for (const m of this.mates0()) { m.step(dt, now); if (m.fl & 32 && m.D < 700) hn = Math.max(hn, .9 / (1 + m.D / 45)) } Snd.far(Game.paused ? 0 : hn);
     // the one who came first sets the sky for everyone
     let h = null; for (const p of this.peers.values()) if (p.mate.buf.length && p.mate.i.h0 && (p.mate.i.h0 < this.h0 || p.mate.i.h0 === this.h0 && p.id < this.me) && (!h || p.mate.i.h0 < h.i.h0)) h = p.mate; this.host = h;
     // arriving on top of a friend: move to the road beside them
     // (looked at again until this player drives off or a minute has passed: friends turn up one by one)
-    if (Game.mode === 'drive' && !this.set1) { if (Math.abs(P.v) > 1 || Date.now() - this.h0 > 60000) this.set1 = 1; else if (now > this.nx) { this.nx = now + 700; const c = this.mates().find(m => m.D < 13 && Math.abs(m.v) < 1 && m.i.h0 < this.h0); if (c) Game.beside(c) } }
+    if (Game.mode === 'drive' && !Game.paused && !this.set1) { if (Math.abs(P.v) > 1 || Date.now() - this.h0 > 60000) this.set1 = 1; else if (now > this.nx) { this.nx = now + 700; const c = this.mates().find(m => m.D < 13 && Math.abs(m.v) < 1 && m.i.h0 < this.h0); if (c) Game.beside(c) } }
   },
   mates0() { const o = []; for (const p of this.peers.values()) if (p.mate.buf.length && p.known) o.push(p.mate); return o },
   // friends' trucks are solid once the two have been apart; touching costs nothing
