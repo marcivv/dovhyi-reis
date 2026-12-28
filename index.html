@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="uk"><head><meta charset="utf-8"><title>Довгий рейс</title>
+<meta name="claude:search" content="Довгий рейс is an original 3D truck driving simulator in Ukrainian that runs in the browser. The player drives a lorry from a detailed cab with working mirrors, takes hundreds of cargo orders between 24 invented towns, parks trailers, earns money, buys trucks and garages and hires drivers. Day and night, weather, traffic and a GPS map. Also known as a truck simulator, trucking game or haulage career game.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700;800&family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=e0547538"></head><body>
+<canvas id="view" aria-label="Вид гри"></canvas>
+<div id="load"><b>Довгий рейс</b><p id="ltxt">Будуємо Світлокрай…</p><div class="bar"><i id="lbar"></i></div></div>
+<div id="hud" hidden>
+ <section id="job"></section>
+ <section id="mates" aria-label="Друзі"></section>
+ <section id="stat"><span id="fps" hidden></span><span id="clock"></span><span id="money"></span><span id="wx"></span></section>
+ <section id="nav"><div id="turn"><svg viewBox="0 0 24 24"><path id="tarr" d=""/></svg><div><b id="tdist"></b><span id="ttxt"></span></div></div><canvas id="mini"></canvas><div id="nfoot"><span id="nto"></span><span id="nkm"></span></div></section>
+ <section id="spd"><div id="lim">90</div><div class="c v"><span>Швидкість</span><b><i id="kmh">0</i><small>км/год</small></b></div><div class="c"><span>Передача</span><b id="gear">N</b></div><div class="c"><span>Круїз</span><b id="cru">—</b></div><div class="c w"><span id="nsl">Куди</span><b id="nst"></b></div><div class="c"><span>Прибуття</span><b id="neta">—</b></div><div class="c g"><span>Паливо</span><b id="fpc"></b><div class="bar"><i id="fuel"></i></div></div><div class="c g o"><span>Бадьорість</span><b id="fap"></b><div class="bar"><i id="fat"></i></div></div><div class="c g o"><span>Стан</span><b id="dmp"></b><div class="bar"><i id="dmg"></i></div></div></section>
+ <section id="adj" aria-label="Сидіння, кермо й дзеркала" hidden></section>
+ <section id="rad" aria-label="Рація" hidden></section>
+ <nav id="dock"></nav><div id="prompt"></div><div id="toast" aria-live="polite"></div>
+ <div id="touch"><div id="tl"><div id="tw" role="slider" aria-label="Кермо" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42"/><path d="M50 50L10 44M50 50l40-6M50 50v42"/><circle class="h" cx="50" cy="50" r="13"/></svg></div></div><div id="tr"><button data-k="KeyS">Гальмо</button><button data-k="KeyW">Газ</button></div></div>
+</div>
+<div id="tab" hidden></div><div id="dlg" hidden></div><div id="menu" hidden></div>
+<script src="lib/three.min.js?v=170c6789"></script><script src="assets/models-1.js?v=23da2802"></script><script src="assets/models-2.js?v=c96a1fc5"></script><script src="assets/models-3.js?v=36dfbfb4"></script><script src="assets/models-4.js?v=abfdfd80"></script><script src="assets/models-5.js?v=9243ed17"></script><script src="assets/models-6.js?v=bbab0698"></script><script src="assets/models-7.js?v=32fd30ee"></script><script src="assets/models-8.js?v=d791cd25"></script><script src="assets/trees.js?v=fc7b39f3"></script>
+<script src="js/map.js?v=15f7625c"></script><script src="js/economy.js?v=d6406325"></script><script src="js/gfx.js?v=8e1c96d7"></script><script src="js/scenery.js?v=2e5af955"></script><script src="js/truck.js?v=ff0f72bb"></script><script src="js/traffic.js?v=6fe47854"></script><script src="js/audio.js?v=629fb088"></script><script src="js/net.js?v=f90343d1"></script><script src="js/ui.js?v=64460eec"></script><script src="js/main.js?v=a9d5e2d8"></script>
+</body></html>

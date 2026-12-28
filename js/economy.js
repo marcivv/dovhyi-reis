@@ -1,0 +1,53 @@
+// Career rules: trucks, cargo, orders, money, skills. No rendering, testable in Node.
+'use strict';
+const TRUCKS=[
+ {id:0,model:'truck1',name:'Чумак 360',hp:360,tank:420,use:29,price:34000,gears:10,lvl:1,note:'Старий, чесний, витривалий. З нього починають усі.'},
+ {id:1,model:'truck2',name:'Явір 440',hp:440,tank:600,use:27,price:78000,gears:12,lvl:3,note:'Тиха кабіна й економний мотор для щоденних рейсів.'},
+ {id:2,model:'truck3',name:'Кряж 530',hp:530,tank:820,use:31,price:126000,gears:12,lvl:7,note:'Три осі та запас тяги для гір і важких вантажів.'},
+ {id:3,model:'truck4',name:'Буревій 620',hp:620,tank:1000,use:35,price:172000,gears:12,lvl:12,note:'Капотний гігант. Найбільший бак і найсильніший мотор.'},
+ {id:4,model:'truck5',name:'Обрій E',hp:590,tank:950,use:108,price:205000,gears:12,lvl:10,ev:1,note:'Електротягач. Миттєва тяга й дешевий заряд.'}];
+const UPG={eng:{n:'Двигун',d:'+7% потужності за рівень',p:[5200,9800,16500]},tank:{n:'Бак',d:'+18% місткості за рівень',p:[2400,4300,7600]},brk:{n:'Гальма',d:'Коротший гальмівний шлях',p:[3100,5600,8900]},tyre:{n:'Шини',d:'Краще зчеплення на мокрому',p:[1900,3400,5900]},aero:{n:'Аеропакет',d:'-5% витрати пального за рівень',p:[2800,5100,8300]}};
+const PAINTS=['#c8412d','#e9e4d8','#1f6f8b','#d9a514','#2d6b45','#20262b','#7b3f8c','#8fb7c9','#b34a78','#5a6b2f','#e07b2f','#6b7480','#1f3a78'];
+const TRAILERS={tr_curtain:'Тент',tr_reefer:'Рефрижератор',tr_tank:'Цистерна',tr_cont:'Контейнер',tr_logs:'Лісовоз',tr_pipes:'Платформа',tr_machine:'Трал',tr_hopper:'Самоскид'};
+const CARGO=[ // name, producer group, trailer, tonnes, rate factor, skill
+ ['Мед і варення','food','tr_curtain',14,1.05],['Кава в мішках','food','tr_curtain',18,1.0],['Мінеральна вода','food','tr_curtain',23,.96],['Шоколад','food','tr_reefer',13,1.25,'cold'],['Борошно','food','tr_curtain',22,.95],
+ ['Сталеві рулони','metal','tr_curtain',25,1.05,'heavy'],['Арматура','metal','tr_pipes',24,1.08],['Труби великого діаметра','metal','tr_pipes',22,1.18],['Алюмінієві профілі','metal','tr_curtain',16,1.1],
+ ['Соснові колоди','wood','tr_logs',24,1.02],['Дубові колоди','wood','tr_logs',26,1.12,'heavy'],['Пиломатеріали','wood','tr_curtain',20,1.0],['Паперові рулони','wood','tr_curtain',21,.98],
+ ['Молоко','cold','tr_tank',22,1.12,'cold'],['Сири','cold','tr_reefer',17,1.2,'cold'],['Морозиво','cold','tr_reefer',15,1.35,'cold'],['Свіжа риба','cold','tr_reefer',18,1.4,'cold'],
+ ['Цегла','build','tr_curtain',25,.95],['Цемент','build','tr_hopper',26,1.0],['Плитка й сантехніка','build','tr_curtain',19,1.15,'frag'],['Віконне скло','build','tr_curtain',14,1.4,'frag'],
+ ['Дизельне пальне','fuel','tr_tank',24,1.35,'adr'],['Бензин','fuel','tr_tank',23,1.45,'adr'],['Біопальне','fuel','tr_tank',21,1.22,'adr'],
+ ['Пшениця','grain','tr_hopper',25,.95],['Кукурудза','grain','tr_hopper',25,.94],['Соняшникове насіння','grain','tr_hopper',20,1.04],['Овочі','grain','tr_reefer',19,1.12,'cold'],['Добрива','grain','tr_hopper',24,1.02],
+ ['Побутова техніка','goods','tr_curtain',13,1.15],['Електроніка','goods','tr_curtain',9,1.5,'frag'],['Одяг','goods','tr_curtain',10,1.05],['Велосипеди','goods','tr_curtain',8,1.1],['Іграшки','goods','tr_curtain',9,1.08],
+ ['Збірний контейнер','cont','tr_cont',21,1.05],['Контейнер з автозапчастинами','cont','tr_cont',24,1.12],['Контейнер з чаєм','cont','tr_cont',16,1.1],['Порожній контейнер','cont','tr_cont',4,.72],
+ ['Фарби й розчинники','chem','tr_curtain',18,1.38,'adr'],['Кислота','chem','tr_tank',22,1.6,'adr'],['Пластикові гранули','chem','tr_hopper',19,1.0],['Мийні засоби','chem','tr_curtain',20,1.03],
+ ['Гусеничний навантажувач','mach','tr_machine',28,1.55,'heavy'],['Агрегат для ферми','mach','tr_machine',21,1.35],['Кар\'єрна техніка','mach','tr_machine',31,1.75,'heavy'],['Верстати','mach','tr_curtain',19,1.3,'frag'],
+ ['Залізна руда','ore','tr_hopper',27,1.0,'heavy'],['Щебінь','ore','tr_hopper',27,.92],['Вугілля','ore','tr_hopper',26,.95],['Сіль','ore','tr_hopper',24,.95],
+ ['Меблі','furn','tr_curtain',12,1.12],['Матраци','furn','tr_curtain',7,1.0],['Кухонні гарнітури','furn','tr_curtain',13,1.2,'frag'],
+ ['Ліки','pharma','tr_reefer',10,1.6,'cold'],['Вакцини','pharma','tr_reefer',6,1.9,'cold'],['Медичне обладнання','pharma','tr_curtain',8,1.75,'frag']].map((c,i)=>({id:i,n:c[0],g:c[1],tr:c[2],t:c[3],k:c[4],skill:c[5]}));
+const SKILLS={dist:{n:'Далекі рейси',d:'Довші маршрути й +4% оплати за рівень'},frag:{n:'Крихкий вантаж',d:'Скло, електроніка, верстати'},adr:{n:'Небезпечний вантаж',d:'Пальне, кислота, розчинники'},cold:{n:'Холодний ланцюг',d:'Риба, ліки, молоко'},heavy:{n:'Великі маси',d:'Руда, сталь, важка техніка'},eco:{n:'Економне водіння',d:'-4% витрати пального за рівень'}};
+const ACH=[['first','Перший рейс','Здай перший вантаж'],['ten','Свій у диспетчерів','10 рейсів'],['fifty','Дорожня легенда','50 рейсів'],['clean','Ані подряпини','Рейс без пошкодження вантажу'],['dock','Ювелір','Здай причіп до рампи заднім ходом'],['dock10','Майстер рампи','10 рамп заднім ходом'],['far','За обрій','Рейс понад 300 км'],['night','Нічний птах','Здай вантаж між 0 і 5 годиною'],['rich','Перші сто тисяч','100 000 крон на рахунку'],['own','Новий кінь','Купи другу вантажівку'],['boss','Роботодавець','Найми першого водія'],['net','Мережа','Май 3 гаражі'],['map12','Мандрівник','Відвідай 12 міст'],['map24','Увесь Світлокрай','Відвідай усі 24 міста'],['adr','Сталеві нерви','Довези небезпечний вантаж'],['km','Тисяча кілометрів','Проїдь 1000 км']];
+const DRV=['Орест Зимовий','Ганна Лугова','Тимко Броварний','Соломія Верес','Левко Камінь','Дарка Плав','Юхим Терен','Злата Обрій','Панас Кремінь','Мирося Кут','Назар Вітрук','Олеся Стежка','Гнат Рівний','Віра Далека','Сава Мостовий','Устя Калинова'];
+const FINES={speed:['Перевищення швидкості',420],red:['Проїзд на червоне',650],crash:['Зіткнення',900],lights:['Без фар уночі',240],sleep:['Небезпечна втома',700]};
+const newState=()=>({v:2,ts:0,money:9000,xp:0,hour:24+18.1,trucks:[{m:0,paint:12,km:182000,dmg:.04,fuel:.62,upg:{}}],cur:0,pos:null,job:null,garages:[],home:11,drivers:[],loan:0,skills:{},sp:0,seen:[],taken:{},ach:{},st:{jobs:0,km:0,earn:0,fines:0,dock:0,best:0,fuel:0},rest:0,set:{},hist:[],tut:0,odo:0});
+const lvlXP=l=>Math.round(420*Math.pow(l,1.32)), levelOf=xp=>{let l=1,s=0;while(xp>=s+lvlXP(l)){s+=lvlXP(l);l++}return{l,cur:xp-s,need:lvlXP(l)}};
+const cityKm=(()=>{const c=new Map();return(a,b)=>{if(a===b)return 12;const k=a.id<b.id?a.id*50+b.id:b.id*50+a.id;let v=c.get(k);if(v==null){v=Math.round(route({x:a.x+S/2,z:a.z0},{x:b.x+S/2,z:b.z0}).km);c.set(k,v)}return v}})();
+const Eco={
+ maxKm:s=>230+80*(s.skills.dist||0), slot:h=>Math.floor(h/8),
+ offers(d,s){const sl=Eco.slot(s.hour),out=[];for(let q=0;q<2;q++){const slot=sl-q,r=RNG(d.id*7919+slot*104729+77),n=3+r.i(4);for(let k=0;k<n;k++){const id=d.id+'-'+slot+'-'+k,cg=r.pick(CARGO.filter(c=>c.g===d.co.out)),want=M.depots.filter(t=>t.city!==d.city&&t.co.in.includes(d.co.out)),pool=want.length&&r()<.75?want:M.depots.filter(t=>t.city!==d.city);let to=r.pick(pool);const u=r()<.6?0:r()<.7?1:2,t=cg.t*r.r(.82,1.05),km=cityKm(d.city,to.city),bon=r.r(.92,1.12);
+     const pay=Math.round((280+km*15.5*cg.k*(1+t/70)*bon)*[1,1.16,1.36][u]*(1+.04*(s.skills.dist||0))*(cg.skill?1+.05*(s.skills[cg.skill]||0):1)/10)*10,dur=km/62*[2.3,1.65,1.3][u]+[5,3.4,2.2][u],end=(slot+1)*8+8;if(end-s.hour<1||s.taken[id]||q&&end<s.hour)continue;
+     const lock=cg.skill&&!(s.skills[cg.skill]>0)?SKILLS[cg.skill].n:km>Eco.maxKm(s)?SKILLS.dist.n:null;out.push({id,from:d.id,to:to.id,cg:cg.id,t:Math.round(t*10)/10,km,pay,u,dur:Math.round(dur*10)/10,end,lock,bay:r.i(4),xp:Math.round(km*1.15*(cg.skill?1.3:1)*[1,1.15,1.3][u]+60)})}}return out},
+ market(s,near){let l=[];for(const d of M.depots)if(!near||near.includes(d.city.id))l.push(...Eco.offers(d,s));return l},
+ garagePrice:c=>[52000,86000,138000][c.size],slots:c=>[2,3,5][c.size],
+ driverPay:(d)=>Math.round(620+d.skill*330),
+ candidates(s){const r=RNG(Math.floor(s.hour/24)*31+5);return DRV.filter(n=>!s.drivers.some(d=>d.n===n)).map(n=>({n,k:r()})).sort((a,b)=>a.k-b.k).slice(0,4).map(o=>{const k=1+Math.floor(o.k*50%5);return{n:o.n,skill:k,fee:3500+k*2600}})},
+ day(s){const r=RNG(Math.floor(s.hour/24)*97+3),o=[];let sum=0;for(const d of s.drivers){const v=Math.round(Eco.driverPay(d)*r.r(.55,1.45));d.total=(d.total||0)+v;d.last=v;d.days=(d.days||0)+1;if(d.days%6===0&&d.skill<6)d.skill++;sum+=v}if(sum){s.money+=sum;s.st.earn+=sum;o.push(['Водії заробили',sum])}if(s.loan>0){const p=Math.min(s.loan,Math.max(600,Math.round(s.loan*.04))),i=Math.round(s.loan*.006);s.loan-=p;s.money-=p+i;o.push(['Платіж за кредитом',-(p+i)])}for(const k in s.taken)if(+k.split('-')[1]<Eco.slot(s.hour)-4)delete s.taken[k];return o},
+ loanMax:s=>25000+levelOf(s.xp).l*15000,
+ finish(s,o){ // o:{dmg,method,late}
+  const j=s.job,cg=CARGO[j.cg],late=Math.max(0,s.hour-j.due),lp=late>0?clamp(.12+late*.05,0,.7):0,dp=clamp(j.dmg*1.4,0,.8),pk={dock:.12,easy:.03,auto:0}[o];const base=j.pay,parts=[['Фрахт',base]];if(pk)parts.push([o==='dock'?'Рампа заднім ходом':'Самостійне паркування',Math.round(base*pk)]);if(late<=0&&j.u)parts.push(['Вчасно, терміновий рейс',Math.round(base*.05*j.u)]);if(lp)parts.push(['Запізнення',-Math.round(base*lp)]);if(dp>.005)parts.push(['Пошкодження вантажу',-Math.round(base*dp)]);
+  const pay=Math.max(0,parts.reduce((a,p)=>a+p[1],0)),xp=Math.round(j.xp*(o==='dock'?1.3:o==='easy'?1.1:1)*(late>0?.7:1)*(1-dp*.5)),L0=levelOf(s.xp).l;s.money+=pay;s.xp+=xp;const L1=levelOf(s.xp).l;s.sp+=L1-L0;s.st.jobs++;s.st.earn+=pay;s.st.best=Math.max(s.st.best,pay);if(o==='dock')s.st.dock++;const a=[];const A=(k,c)=>{if(c&&!s.ach[k]){s.ach[k]=1;a.push(k)}};
+  A('first',1);A('ten',s.st.jobs>=10);A('fifty',s.st.jobs>=50);A('clean',j.dmg<.005);A('dock',o==='dock');A('dock10',s.st.dock>=10);A('far',j.km>=300);A('night',s.hour%24<5);A('rich',s.money>=100000);A('adr',cg.skill==='adr');
+  s.hist.unshift({cg:cg.n,a:M.depots[j.from].city.name,b:M.depots[j.to].city.name,pay,km:j.km,d:Math.floor(s.hour/24)});s.hist.length=Math.min(s.hist.length,30);s.job=null;return{parts,pay,xp,lvl:L1>L0?L1:0,ach:a,cg:cg.n}},
+ checkAch(s){const a=[],A=(k,c)=>{if(c&&!s.ach[k]){s.ach[k]=1;a.push(k)}};A('rich',s.money>=100000);A('own',s.trucks.length>1);A('boss',s.drivers.length>0);A('net',s.garages.length>=3);A('map12',s.seen.length>=12);A('map24',s.seen.length>=24);A('km',s.st.km>=1000);return a}};
+const spec=t=>{const b=TRUCKS[t.m],u=t.upg||{};return{...b,hp:b.hp*(1+.07*(u.eng||0)),tank:b.tank*(1+.18*(u.tank||0)),use:b.use*(1-.05*(u.aero||0)),brk:1+.12*(u.brk||0),grip:1+.08*(u.tyre||0)}};
+const sellPrice=t=>Math.round(TRUCKS[t.m].price*.62*(1-t.dmg*.6)/100)*100;
+if(typeof module!=='undefined')module.exports={Eco,newState,CARGO,TRUCKS,levelOf,cityKm,lvlXP};
