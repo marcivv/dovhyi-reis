@@ -79,7 +79,7 @@ class Mate {
   info(o) {
     if (!o || typeof o !== 'object') return; const i = this.i, int = (v, n) => Number.isInteger(v) && v >= 0 && v < n;
     if (typeof o.n === 'string') i.n = Net.clean(o.n, 16) || 'Водій'; if (int(o.m, TRUCKS.length)) i.m = o.m; if (int(o.p, PAINTS.length)) i.p = o.p; i.t = typeof o.t === 'string' && Object.hasOwn(TRAILERS, o.t) ? o.t : null; if (/^#[0-9a-f]{6}$/i.test(o.c)) i.c = o.c; if (Number.isFinite(o.h0)) i.h0 = o.h0;
-    const j = o.j; i.j = j && Object.hasOwn(CARGO, j.cg) && int(j.f, M.depots.length) && int(j.to, M.depots.length) && j.f !== j.to && Number.isFinite(j.t) ? { cg: j.cg, f: j.f, to: j.to, t: clamp(j.t, 1, 60), u: int(j.u, 3) ? j.u : 0 } : null;
+    const j = o.j; i.j = j && Object.hasOwn(CARGO, j.cg) && int(j.f, M.depots.length) && int(j.to, M.depots.length) && j.f !== j.to && Number.isFinite(j.t) ? { cg: j.cg, f: j.f, to: j.to, t: clamp(j.t, 1, 60), u: int(j.u, 3) ? j.u : 0, v: /^[0-9a-f]{8,16}$/.test(j.v) ? j.v : null, sp: typeof j.sp === 'string' && Object.hasOwn(SPEC, j.sp) ? j.sp : undefined } : null; i.dv = /^[0-9a-f]{8,16}$/.test(o.dv) ? o.dv : null;
   }
   // [sender ms, x, z, heading, speed, steer, trailer heading | null, flags, game hour, weather]
   push(a, now) {
@@ -176,8 +176,8 @@ const Net = {
   got(p, o) {
     const now = performance.now(); p.last = now;
     switch (o.k) {
-      case 'hi': { p.mate.info(o.i); if (!p.known) { p.known = true; UI.toast(p.mate.i.n + ' у кімнаті', 'ok'); Snd.ui() } if (!o.re) this.hi(p.id, 1); if (!p.pc && this.me < p.id && now - p.dialT > 4000) this.dial(p); this.ui(); break }
-      case 'info': p.mate.info(o.i); this.ui(); break;
+      case 'hi': { p.mate.info(o.i); if (p.known) this.convoy(p); if (!p.known) { p.known = true; UI.toast(p.mate.i.n + ' у кімнаті', 'ok'); Snd.ui() } if (!o.re) this.hi(p.id, 1); if (!p.pc && this.me < p.id && now - p.dialT > 4000) this.dial(p); this.ui(); break }
+      case 'info': p.mate.info(o.i); this.convoy(p); this.ui(); break;
       case 'of': if (typeof o.d === 'string' && this.me > p.id) this.answer(p, o); break;
       case 'an': if (p.pc && o.s === p.sid && typeof o.d === 'string' && p.pc.signalingState === 'have-local-offer') p.pc.setRemoteDescription({ type: 'answer', sdp: o.d }).catch(() => { }); break;
       case 'st': if (p.link !== 'p2p') p.mate.push(o.a, now); break;
@@ -202,7 +202,20 @@ const Net = {
   async answer(p, o) { if (!window.RTCPeerConnection) return; this.hang(p); try { const c = p.pc = new RTCPeerConnection({ iceServers: this.ice }); p.sid = o.s; this.wire(p, c); await c.setRemoteDescription({ type: 'offer', sdp: o.d }); await c.setLocalDescription(await c.createAnswer()); await this.gather(c); if (p.pc === c) this.sig(p.id, { k: 'an', s: o.s, d: c.localDescription.sdp }) } catch (_) { this.hang(p) } },
   tell(p, o) { if (p.link === 'p2p' && p.safe && p.safe.readyState === 'open') { try { p.safe.send(JSON.stringify(o)); return } catch (_) { } } this.sig(p.id, { ...o }) },
   // ---- what I tell the others
-  info() { const s = Game.s, P = Game.P, j = s.job, t = P.tr; return { n: this.nick(), m: P.own.m, p: P.own.paint, t: t ? t.type : null, c: t ? t.color : '#e9e4d8', h0: this.h0, j: j && j.on ? { cg: j.cg, f: j.from, to: j.to, t: j.t, u: j.u } : null } },
+  info() { const s = Game.s, P = Game.P, j = s.job, t = P.tr; return { n: this.nick(), m: P.own.m, p: P.own.paint, t: t ? t.type : null, c: t ? t.color : '#e9e4d8', h0: this.h0, j: j && j.on ? { cg: j.cg, f: j.from, to: j.to, t: j.t, u: j.u, v: j.cv || (j.cv = Seal.id(5)), sp: j.sp } : null, dv: this.cvd && performance.now() < this.cvd.t ? this.cvd.v : null } },
+  // ---- a convoy: friends with the same job, known by the id the first of them gave it
+  pals(j) { return this.on && j && j.on && j.cv ? this.live().filter(p => p.mate.i.j && p.mate.i.j.v === j.cv) : [] },
+  // who came together with me: already at the gate, or handed over a few minutes ago
+  arrived(j) {
+    if (!this.on || !j || !j.cv) return []; const d = M.depots[j.to], l = this.live().filter(p => { const m = p.mate; return m.i.dv === j.cv || m.i.j && m.i.j.v === j.cv && m.x != null && Math.hypot(m.x - d.x, m.z - d.z) < 450 });
+    this.cvd = { v: j.cv, t: performance.now() + 3e5, pay: j.pay, got: new Set(l.map(p => p.id)) }; return l;
+  },
+  convoy(p) {
+    const c = this.cvd, i = p.mate.i, j = Game.s && Game.s.job;
+    // a friend came a little later than I did: the bonus reaches me then
+    if (c && performance.now() < c.t && i.dv === c.v && !c.got.has(p.id) && c.got.size < 3) { c.got.add(p.id); const a = Math.round(c.pay * CONVOY); Game.s.money += a; Game.s.st.earn += a; UI.toast(i.n + ' теж на місці. За колону +' + fm(a), 'ok', 6000); Snd.ok(); if (!Game.s.ach.conv) { Game.s.ach.conv = 1; Game.ach(['conv']) } Game.save() }
+    if (j && j.on && j.cv && i.j && i.j.v === j.cv) { if (p.cv !== j.cv) { p.cv = j.cv; UI.toast(i.n + ' їде з тобою. Приїдьте разом, і обом +15%', 'ok', 6000) } } else p.cv = null;
+  },
   nick() { return this.clean(Game.set.nick || '', 16) || 'Водій' },
   state() { const P = Game.P, r = (v, k) => Math.round(v * k) / k, on = P.blink, still = Game.paused || Game.modal || Game.mode !== 'drive'; return [Math.round(performance.now()), r(P.x, 100), r(P.z, 100), r(P.h, 1e4), still ? 0 : r(P.v, 100), r(P.steer, 1e3), P.tr ? r(P.tr.h, 1e4) : null, (P.lights ? 1 : 0) | (P.high ? 2 : 0) | (P.brk > .06 ? 4 : 0) | (on === 1 || on === 3 ? 8 : 0) | (on === 2 || on === 3 ? 16 : 0) | (Snd.hn ? 32 : 0) | (still ? 128 : 0), r(Game.s.hour, 1e4), Math.max(0, WX.indexOf(Game.wi))] },
   report() {

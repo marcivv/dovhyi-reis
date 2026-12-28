@@ -151,4 +151,32 @@ const car=n=>{const s=new Shop(0),o=CARS[n],M=CM[n],L=M.L/2,W=M.W-.03,y0=o.y0||.
  const yr=(n==='van'?1.0:o.boot-.16),tall=n==='hatch'||n==='van'||n==='suv';s.pair(k=>{s.skin('lampR',(u,v)=>{const z=lerp(-L*.90,-L*1.0,u);return[k*(pw(z)*.985+.012),lerp(yr-(tall?.12:.06),yr+.07,v),z]},4,2,[0,.5,0],{part:'tail'});endp('lampR',-1,k*W*(tall?.60:.42),k*W*.775,yr-(tall?.12:.06),yr+.07,.008,{part:'tail'})});endp('plastic',-1,-W*.74,W*.74,y0+.03,y0+.20,.006);endp('white',-1,-.26,.26,yr-.13,yr-.025,.012);endp('chrome',-1,-W*.34,W*.34,yr+.0,yr+.014,.010);s.cyl('chrome',-W*.55,y0+.02,-L+.02,.035,.035,.12,'z');
  s.skin('dark',(u,v)=>[lerp(-W*.88,W*.88,u),y0+.02,lerp(-L*.95,L*.95,v)],1,1,[0,3,0]);return s.done(M)};
 const CM={};for(const n in CARS){CM[n]=MODELS[n]._meta;Object.defineProperty(MODELS,n,{configurable:true,enumerable:true,get:()=>cache[n]||(cache[n]=car(n))})}
-return{make,Shop}})();
+// ---- loads wider than the lane markings like: an empty deck, boards, beacons and something huge on it
+const DECK=1.285,WIDE={
+tr_boat(s){const Z0=-11.2,Z1=.5,hb=t=>1.62*(1-Math.pow(t,3.4))*(.90+.10*Math.sin(Math.min(1,t*1.6)*Math.PI/2)),kl=t=>1.62+1.25*Math.pow(Math.max(0,t-.45)/.55,2.2),sh=t=>3.0+.42*t*t,z=t=>lerp(Z0,Z1,t);
+ for(const k of[1,-1]){s.skin('white',(u,v)=>{const b=hb(u),y0=kl(u),y1=sh(u),c=Math.pow(v,.62);return[k*b*(v<.5?Math.pow(v*2,.8)*.86:lerp(.86,1,(v-.5)*2)),lerp(y0,y1,v<.5?v*.7:lerp(.35,1,(v-.5)*2)),z(u)+c*0]},28,12,[0,2.6,(Z0+Z1)/2],{c:[.86,.88,.9]});s.skin('paint',(u,v)=>{const w=lerp(.80,.93,v),b=hb(u);return[k*(b*lerp(.86,1,(w-.5)*2)+.012),lerp(kl(u),sh(u),lerp(.35,1,(w-.5)*2)),z(u)]},28,1,[0,2.6,(Z0+Z1)/2]);
+  s.tube('metal',[.03,.3,.6,.86,.97].map(t=>[k*(hb(t)-.05),sh(t)+(t>.5?.42:.04),z(t)]),.022)}
+ s.skin('white',(u,v)=>[hb(1-v)*(u*2-1),sh(1-v)-.02,z(1-v)],6,22,[0,-9,-5],{c:[.62,.50,.34]});s.skin('white',(u,v)=>[hb(0)*(u*2-1)*lerp(.86,1,v),lerp(1.75,3.0,v),Z0],6,3,[0,2,0],{c:[.86,.88,.9]});
+ // cabin with a raked windscreen
+ const cab=(u,v,g=0)=>{const a=u*Math.PI*2,e=.42,X=Math.sign(Math.cos(a))*Math.pow(Math.abs(Math.cos(a)),e),Q=Math.sign(Math.sin(a))*Math.pow(Math.abs(Math.sin(a)),e),y=lerp(2.95,4.18,v);return[X*(1.12-.16*v+g),y,-6.1+Q*(2.1-(Q>0?.95*v:.12*v)+g)]};
+ s.skin('white',(u,v)=>cab(u,v),36,6,[0,3.5,-6.1],{c:[.88,.9,.92]});s.skin('glass',(u,v)=>cab(u,lerp(.42,.86,v),.012),36,2,[0,3.5,-6.1]);s.skin('white',(u,v)=>{v=lerp(.08,1,v);const p=cab(u,1,.07);return[p[0]*v,4.2+.05*(1-v*v),-6.4+(p[2]+6.4)*v]},36,3,[0,0,-6.1],{c:[.88,.9,.92]});s.box('metal',0,4.27,-6.4,.36,.08,.42,.03);for(let i=0;i<7;i++){const p=cab(i/7+.03,.64,.02);s.box('white',p[0],3.72,p[2],.07,.62,.07,.01,{c:[.88,.9,.92]})}
+ s.pair(k=>{s.box('dark',k*.42,2.75,Z0-.22,.42,.75,.42,.12);s.box('dark',k*.42,2.05,Z0-.24,.16,1.0,.22,.05);s.cyl('metal',k*.42,1.72,Z0-.34,.17,.17,.06,'z')});
+ // cradle
+ for(const z0 of[-9.6,-6.4,-3.2]){s.box('wood',0,DECK+.12,z0,2.9,.24,.3,.02);s.pair(k=>s.box('wood',k*1.22,1.9,z0,.16,1.15,.26,.02,{rz:k*-.35}));s.pair(k=>s.tube('yellow',[[k*1.25,DECK-.1,z0+.4],[k*1.66,2.9,z0+.4],[k*1.55,3.02,z0+.4]],.022))}},
+tr_trafo(s){const G=[.33,.37,.39],b=(x,y,z,w,h,d,r,o={})=>s.box('white',x,y,z,w,h,d,r,{c:G,...o}),zc=-6.6;
+ s.box('wood',0,DECK+.10,zc+1.9,3.0,.2,.4,.02);s.box('wood',0,DECK+.10,zc-1.9,3.0,.2,.4,.02);b(0,2.72,zc,2.0,2.55,5.2,.10);b(0,4.02,zc,2.16,.10,5.36,.03);b(0,1.5,zc,2.2,.12,5.4,.03);
+ s.pair(k=>{for(let i=0;i<22;i++){const z=zc-2.35+i*.2238;if(i%8===7)continue;b(k*1.34,2.62,z,.56,1.95,.045,0)}for(const y of[3.62,1.62])s.cyl('white',k*1.34,y,zc,.075,.075,4.9,'z',{c:G});for(const z of[-1.8,0,1.8])b(k*1.02,2.7,zc+z,.10,2.4,.14,.02)});
+ for(const z of[-1.5,0,1.5]){for(let i=0;i<6;i++)s.cyl('white',-.35,4.12+i*.085,zc+z,i%2?.10:.16,i%2?.10:.16,.085,'y',{c:[.30,.10,.05],n:14});s.cyl('metal',-.35,4.68,zc+z,.045,.045,.16,'y',{n:10});for(let i=0;i<3;i++)s.cyl('white',.55,4.12+i*.07,zc+z,i%2?.07:.11,i%2?.07:.11,.07,'y',{c:[.30,.10,.05],n:12})}
+ s.cyl('white',.25,4.42,zc-2.0,.30,.30,1.5,'z',{c:G});s.box('white',0,2.9,zc+2.64,.9,1.2,.16,.03,{c:[.24,.27,.29]});s.box('yellow',0,3.75,zc+2.63,.42,.36,.02,0);s.box('yellow',0,3.75,zc-2.63,.42,.36,.02,0);
+ s.pair(k=>{for(const z of[2.9,-2.9])s.tube('metal',[[k*1.1,DECK,zc+z*1.35],[k*1.0,3.9,zc+z*.88]],.022,{t:0});for(const z of[-2.62,2.62])s.box('metal',k*.7,3.7,zc+z,.16,.22,.1,.02)});for(const z of[-.5,-10.9,-11.6]){s.box('wood',.5,DECK+.28,z,.95,.5,.6,.02);s.box('wood',-.62,DECK+.2,z,.8,.36,.5,.02)}},
+tr_vat(s){const R=1.62,Y=DECK+.28+R,Z0=-10.6,Z1=-.7,M='satin';s.skin(M,(u,v)=>{const a=u*Math.PI*2;return[Math.cos(a)*R,Y+Math.sin(a)*R,lerp(Z0,Z1,v)]},44,1,[0,Y,-5.6]);for(const[e,z]of[[1,Z1],[-1,Z0]])s.skin(M,(u,v)=>{const a=u*Math.PI*2,k=lerp(.06,1,v);return[Math.cos(a)*R*Math.sin(k*Math.PI/2),Y+Math.sin(a)*R*Math.sin(k*Math.PI/2),z+e*.62*Math.cos(k*Math.PI/2)]},36,8,[0,Y,-5.6]);
+ for(const z of[-10.55,-8.1,-5.65,-3.2,-.75])s.skin(M,(u,v)=>{const a=u*Math.PI*2,r=R+.045*Math.sin(v*Math.PI);return[Math.cos(a)*r,Y+Math.sin(a)*r,z-.07+.14*v]},44,3,[0,Y,z]);
+ for(const z of[-9.0,-2.3]){s.skin('metal',(u,v)=>{const a=lerp(Math.PI*1.16,Math.PI*1.84,u);return[Math.cos(a)*(R+.03),Y+Math.sin(a)*(R+.03),z-.22+.44*v]},18,1,[0,Y,z]);s.box('metal',0,DECK+.10,z,2.6,.2,.44,.02);s.pair(k=>s.box('metal',k*1.02,DECK+.36,z,.12,.5,.4,.02));s.skin('yellow',(u,v)=>{const a=lerp(-.35,Math.PI+.35,u);return[Math.cos(a)*(R+.02),Y+Math.sin(a)*(R+.02),z+.5+.09*v]},30,1,[0,Y,z])}
+ s.cyl(M,0,Y+R+.06,-5.6,.36,.36,.24,'y');s.cyl(M,0,Y+R+.2,-5.6,.42,.42,.05,'y');s.cyl(M,.0,Y+R+.05,-7.6,.12,.12,.2,'y');s.cyl('metal',0,Y,Z1+.58,.24,.24,.10,'z');s.cyl('metal',0,Y,Z0-.58,.24,.24,.10,'z');s.cyl(M,0,Y-1.0,Z1+.45,.12,.12,.3,'z');s.cyl('metal',0,Y-1.0,Z1+.62,.19,.19,.05,'z')}};
+const wide=n=>{const s=new Shop(0),B=MODELS.tr_pipes,W=1.68;for(const p in B)if(p!=='_meta')for(const q of B[p])if(p==='body'&&q.m!=='concrete')s.take([[p,q]],(m,x,y)=>m==='yellow'||m==='dark'&&y>1.32?null:m);else if(p==='legs')(s.b.legs||(s.b.legs={}))[q.m]=[{g:partGeo(q)}];else if(p!=='body')s.take([[p,q]],m=>m);
+ WIDE[n](s);const red=[.62,.03,.02],wh=[.85,.85,.82];
+ // striped boards at the widest places, orange beacons over them
+ for(const z of[1.0,-11.9])s.pair(k=>{s.box('metal',k*1.42,DECK-.06,z,.6,.07,.09,.01);for(let i=0;i<5;i++)s.box('white',k*1.50,DECK+.09+i*.1,z,.36,.1,.03,0,{c:i%2?wh:red});s.cyl('dark',k*1.50,DECK+.60,z,.075,.075,.06,'y',{n:14});s.cyl('lampO',k*1.50,DECK+.71,z,.062,.055,.17,'y',{n:14,part:'blinkB'})});
+ s.box('dark',0,1.05,-12.30,2.3,.46,.03,.01);return s.done({...B._meta,W})};
+for(const n in WIDE)Object.defineProperty(MODELS,n,{configurable:true,enumerable:true,get:()=>cache[n]||(cache[n]=wide(n))});
+return{make,Shop,WIDE}})();
