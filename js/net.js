@@ -72,7 +72,7 @@ class Mqtt {
 
 // ---- another player's truck
 const MCOL = ['#ff8a5c', '#7fd4ff', '#ffd45c', '#a6e37a', '#e79bff', '#ff9ec4', '#6fe3cf'];
-const LOT = { truck1: 'lo_truck1', truck2: 'lo_truck1', truck3: 'lo_truck3', truck5: 'lo_truck3', tr_curtain: 'lo_tr_curtain', tr_reefer: 'lo_tr_reefer' };
+const LOT = { truck1: 'lo_truck1', truck2: 'lo_truck2', truck3: 'lo_truck3', truck4: 'lo_truck4', truck5: 'lo_truck5', tr_curtain: 'lo_tr_curtain', tr_reefer: 'lo_tr_reefer' };
 class Mate {
   constructor(id, col) { this.id = id; this.col = col; this.i = { n: 'Водій', m: 0, p: 0, t: null, c: '#e9e4d8', j: null, h0: 0 }; this.buf = []; this.gap = 70; this.jit = 10; this.x = null; this.z = 0; this.h = 0; this.v = 0; this.st = 0; this.th = 0; this.fl = 0; this.hr = 0; this.w = 1; this.ghost = true; this.sp = 0; this.key = ''; this.y = null; this.W = 1.27 }
   // what came over the wire is checked field by field
@@ -95,7 +95,7 @@ class Mate {
     const shared = m => { m.userData.shared = 1; return m }, basic = (n, p, col) => { const m = shared(new THREE.Mesh(bake(n, {}, [p]), new THREE.MeshBasicMaterial({ color: col }))); m.on = new THREE.Color(col); return m };
     const wheels = (n, L, x) => { const l = []; for (const z of L) for (const s of [1, -1]) l.push({ g: bake(n), m: mtx(s * x, .5, z, s > 0 ? 0 : Math.PI) }); return l };
     if (lite) {
-      const n = LOT[name] || name, b = new THREE.Mesh(merge([{ g: bake(n, { paint: lin(PAINTS[i.p]), paint2: lin(c2) }, ['body']) }, ...wheels('wheelB', [0, ...Array.from({ length: me.axles - 1 }, (_, k) => -me.wb - k * 1.3)], 1.02)]), T.mBody); b.castShadow = true; g.add(b);
+      const n = LOT[name] || name, b = new THREE.Mesh(merge([{ g: bake(n, { paint: lin(PAINTS[i.p]), paint2: lin(c2) }, ['body', 'hood']) }, ...wheels('wheelB', [0, ...Array.from({ length: me.axles - 1 }, (_, k) => -me.wb - k * 1.3)], 1.02)]), T.mBody); b.castShadow = true; g.add(b);
       for (const [p, col] of [['tail', '#ff2414'], ['blinkL', '#ff9a1c'], ['blinkR', '#ff9a1c']]) if (MODELS[n][p]) { const m = basic(n, p, col); g.add(m); this.lamp[p] = m }
     } else {
       const mt = this.mats = makeMats(PAINTS[i.p], c2), b = buildModel(name, mt); g.add(b); this.lit = b.lit || {};
@@ -104,7 +104,7 @@ class Mate {
     this.glow = []; const spr = (o, mt, x, y, z, k) => { const p = new THREE.Sprite(mt); p.scale.setScalar(k); p.position.set(x, y, z); o.add(p); this.glow.push(p) }, F = -me.front;
     for (const s of [1, -1]) spr(g, T.gm, s * .92, .95, F + .1, 1.5); const bm = shared(new THREE.Mesh(T.beam, T.bm)); bm.position.z = F; g.add(bm); this.glow.push(bm);
     if (i.t) {
-      if (lite) { const n = LOT[i.t] || i.t, m = MODELS[i.t]._meta, tg = new THREE.Group(), b = new THREE.Mesh(merge([{ g: bake(n, { paint: lin(i.c), paint2: lin('#e9e4d8') }, ['body']) }, ...wheels('wheelB', m.axles.map(z => -z), 1.02)]), T.mBody); b.castShadow = true; tg.add(b); if (MODELS[n].tail) tg.add(this.lamp.tail2 = basic(n, 'tail', '#ff2414')); tg.parts = {}; S.add(tg); this.tr = Object.assign(Object.create(Trailer.prototype), { type: i.t, meta: m, g: tg, wh: [], L: 7.75, att: true, roll: 0, spin: 0, x: 0, z: 0, kx: 0, kz: 0, h: 0 }) }
+      if (lite) { const n = LOT[i.t] || i.t, m = MODELS[i.t]._meta, tg = new THREE.Group(), co = LV[i.t] && Livery.of(i.c), b = new THREE.Mesh(merge([{ g: bake(n, { paint: lin(i.c), paint2: lin('#e9e4d8') }, ['body'], null, co ? TRF[LV[i.t].m] : undefined) }, ...wheels('wheelB', m.axles.map(z => -z), 1.02)]), T.mBody); b.castShadow = true; tg.add(b); if (co) tg.add(Livery.light(n, i.t, co)); if (MODELS[n].tail) tg.add(this.lamp.tail2 = basic(n, 'tail', '#ff2414')); tg.parts = {}; S.add(tg); this.tr = Object.assign(Object.create(Trailer.prototype), { type: i.t, meta: m, g: tg, wh: [], L: 7.75, att: true, roll: 0, spin: 0, x: 0, z: 0, kx: 0, kz: 0, h: 0 }) }
       else { this.tr = new Trailer(S, i.t, i.c, '#e9e4d8'); this.tr.att = true }
       for (const s of [1, -1]) spr(this.tr.g, T.gr, s * .95, .85, -this.tr.meta.end - .08, .8);
     } else for (const s of [1, -1]) spr(g, T.gr, s * .95, .85, -me.wb - 1.3 * (me.axles - 2) - 1, .8);

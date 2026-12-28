@@ -18,19 +18,19 @@ const PH={};const loadPhotos=()=>Promise.all(Object.entries(window.PHOTO||{}).ma
 const b64=(s,T)=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new T(u.buffer)};
 // long flat trailer walls have few vertices, so their baked shade is kept light
 for(const n in MODELS)if(n.startsWith('tr_'))for(const p in MODELS[n])if(p!=='_meta')for(const q of MODELS[n][p])q.ao=.22;
-function partGeo(g){const a=b64(g.a,Uint8Array),n=a.length,p=b64(g.p,Int16Array),P=new Float32Array(n*3),N=new Float32Array(n*3),nn=b64(g.n,Int8Array),C=new Float32Array(n*3);
+function partGeo(g){if(g.geo)return g.geo;const a=b64(g.a,Uint8Array),n=a.length,p=b64(g.p,Int16Array),P=new Float32Array(n*3),N=new Float32Array(n*3),nn=b64(g.n,Int8Array),C=new Float32Array(n*3);
   for(let i=0;i<n*3;i++){P[i]=p[i]*g.s;N[i]=nn[i]/120}for(let i=0;i<n;i++){const v=1-(1-a[i]/255)*(g.ao||1);C[i*3]=C[i*3+1]=C[i*3+2]=v}
   const o=new THREE.BufferGeometry();o.setAttribute('position',new THREE.BufferAttribute(P,3));o.setAttribute('normal',new THREE.BufferAttribute(N,3));o.setAttribute('color',new THREE.BufferAttribute(C,3));o.setIndex(new THREE.BufferAttribute(b64(g.i,n<65536?Uint16Array:Uint32Array),1));return o}
 // merge geometries into one; items: {g, m:Matrix4, c:[r,g,b], uv}
 function merge(items,useUV){let nv=0,ni=0;for(const t of items){nv+=t.g.attributes.position.count;ni+=t.g.index?t.g.index.count:t.g.attributes.position.count}
   const P=new Float32Array(nv*3),N=new Float32Array(nv*3),C=new Float32Array(nv*3),U=useUV?new Float32Array(nv*2):null,I=nv>65535?new Uint32Array(ni):new Uint16Array(ni);let v=0,k=0;const V=new THREE.Vector3(),nm=new THREE.Matrix3();
   for(const t of items){const a=t.g.attributes,n=a.position.count;if(t.m)nm.getNormalMatrix(t.m);for(let i=0;i<n;i++){V.fromBufferAttribute(a.position,i);if(t.m)V.applyMatrix4(t.m);P.set([V.x,V.y,V.z],(v+i)*3);V.fromBufferAttribute(a.normal,i);if(t.m)V.applyMatrix3(nm).normalize();N.set([V.x,V.y,V.z],(v+i)*3);
-      const c=t.c||[1,1,1],w=a.color?a.color.getX(i):1;C[(v+i)*3]=c[0]*w;C[(v+i)*3+1]=c[1]*w;C[(v+i)*3+2]=c[2]*w;if(U&&a.uv){U[(v+i)*2]=a.uv.getX(i);U[(v+i)*2+1]=a.uv.getY(i)}}
+      const c=t.c||[1,1,1],w=a.color,q=(v+i)*3;C[q]=w?c[0]*w.getX(i):c[0];C[q+1]=w?c[1]*w.getY(i):c[1];C[q+2]=w?c[2]*w.getZ(i):c[2];if(U&&a.uv){U[(v+i)*2]=a.uv.getX(i);U[(v+i)*2+1]=a.uv.getY(i)}}
     if(t.g.index){const x=t.g.index;for(let i=0;i<x.count;i++)I[k++]=x.getX(i)+v}else for(let i=0;i<n;i++)I[k++]=v+i;v+=n}
   const o=new THREE.BufferGeometry();o.setAttribute('position',new THREE.BufferAttribute(P,3));o.setAttribute('normal',new THREE.BufferAttribute(N,3));o.setAttribute('color',new THREE.BufferAttribute(C,3));if(U)o.setAttribute('uv',new THREE.BufferAttribute(U,2));o.setIndex(new THREE.BufferAttribute(I,1));return o}
 const lin=h=>{const c=new THREE.Color(h);return[c.r,c.g,c.b]};
 const bakeCache=new Map();
-function bake(name,over={},parts,m){const key=name+JSON.stringify([over,parts]);let g=bakeCache.get(key);if(!g){const l=[];for(const p in MODELS[name]){if(p==='_meta'||(parts&&!parts.includes(p)))continue;for(const q of MODELS[name][p])l.push({g:partGeo(q),c:over[q.m]||MATCOL[q.m]})}g=merge(l);bakeCache.set(key,g)}return m?{g,m}:g}
+function bake(name,over={},parts,m,only){const key=name+JSON.stringify([over,parts])+(only||'');let g=bakeCache.get(key);if(!g){const l=[];for(const p in MODELS[name]){if(p==='_meta'||(parts&&!parts.includes(p)))continue;for(const q of MODELS[name][p])if(!only||only(q))l.push({g:partGeo(q),c:over[q.m]||MATCOL[q.m]})}g=merge(l);bakeCache.set(key,g)}return m?{g,m}:g}
 const mtx=(x,y,z,ry=0,s=1,sy)=>new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),ry),new THREE.Vector3(s,sy||s,s));
 const cv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
 function tex(c,o={}){const t=new THREE.CanvasTexture(c);t.colorSpace=o.data?THREE.NoColorSpace:THREE.SRGBColorSpace;if(!o.clamp)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=o.an||G.maxAn||4;return t}
