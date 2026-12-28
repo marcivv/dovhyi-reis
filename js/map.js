@@ -160,9 +160,14 @@ for(const e of M.edges){if(e.street||e.link||e.len<2600)continue;const r=RNG(e.i
     const P={e,i,sd,y,x:e.X[i]+nx*w,z:e.Z[i]+nz*w,h:Math.atan2(e.TX[i]*sd,e.TZ[i]*sd),gas:1,nx,nz};M.pads.push(P);addFlat({x:P.x,z:P.z,hx:62,hz:62,bl:110,y});
     const f=(u,v)=>({x:P.x+Math.sin(P.h)*u+nx*v,z:P.z+Math.cos(P.h)*u+nz*v});P.f=f;const s=f(0,17);collAdd({x:s.x,z:s.z,hx:5,hz:13,a:P.h,h:4.5,kind:'shop',y});for(const u of[-10,10]){const q=f(u,-3);collAdd({x:q.x,z:q.z,hx:.5,hz:2,a:P.h,h:2,kind:'pump',y})}
     const g=f(0,-3);poi('gas','АЗС «Крапля»',g.x,g.z,y,null,{r:11,pad:P});const z=f(-42,4);poi('rest','Стоянка',z.x,z.z,y,null,{r:9,pad:P})}}
-// traffic lights on four-way city crossings
-for(const n of M.nodes)if(n.type==='city'&&n.edges.length===4){n.sig=1;n.off=hash2(n.id,3)*40}
+// traffic lights on every crossing of a town; the shift from one to the next lets a driver at 45 km/h pass on green
+for(const n of M.nodes)if(n.type==='city'&&n.edges.length>2){n.sig=1;n.off=(22*((n.i>>1)+(n.j>>1))+n.city.id*7)%44}
 const sigState=(n,t,axisZ)=>{const p=(t+n.off)%44,q=axisZ?p:(p+22)%44;return q<17?2:q<20?1:q<43?0:3}; // 2 green 1 amber 0 red 3 red+amber
+// where wheels go: roads, crossings, roundabouts, driveways; m: metres to keep clear. Nothing that grows or stands may be put there
+for(const c of CITIES)for(const b of c.blocks){const w=b.type==='gas'?[[-30,16],[30,16]]:b.type==='depot'?[[0,18]]:/^(service|garage|dealer)$/.test(b.type)?[[0,22]]:[];b.gates=w.map(([u,l])=>{const p=b.L(u,-65),t=b.sn!==0;return{x:p.x,z:p.z,hx:(t?12:l)/2,hz:(t?l:12)/2}})}
+function onDrive(x,z,m=0){const q=nearRoad(x,z,60);if(q){const e=q.e;for(const n of[e.a,e.b])if(n.type==='round'){const r=Math.hypot(x-n.x,z-n.z);if(r<37.2+m)return r>15.8-m}if(q.d<e.hw+m)return true}
+ const c=cityAt(x,z,20);if(!c)return false;const i=Math.round((x-c.x0)/S),j=Math.round((z-c.z0)/S);if(i>=0&&j>=0&&i<c.cols&&j<c.rows){const n=c.at(i,j),u=x-n.x,v=z-n.z,U=Math.abs(u),V=Math.abs(v);if(U<14.2&&V<14.2&&Math.hypot(14.2-U,14.2-V)>9.2-m){let a=0,b=0;for(const e of n.edges){const o=e.a===n?0:e.n-1,g=e.a===n?1:-1,tx=Math.round(e.TX[o]*g),tz=Math.round(e.TZ[o]*g);if(tx&&tx*u>0)a=1;if(tz&&tz*v>0)b=1}if(a&&b)return true}}
+ for(const b of c.blocks)for(const g of b.gates)if(Math.abs(x-g.x)<g.hx+m&&Math.abs(z-g.z)<g.hz+m)return true;return false}
 // routing (A*)
 function route(from,to,avoid){ // from:{x,z,h}, to:{x,z}; returns edges in order with direction
   const nr=(p)=>{const q=nearRoad(p.x,p.z,100);return q?{e:q.e,s:q.s,tx:q.tx,tz:q.tz}:null};let A=nr(from),B=nr(to);
