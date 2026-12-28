@@ -5,7 +5,7 @@ const FLEET=(()=>{
 const V3=(x,y,z)=>new THREE.Vector3(x,y,z),sm=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)},tab=(T,y)=>{if(y<=T[0][0])return T[0][1];for(let i=1;i<T.length;i++)if(y<=T[i][0])return lerp(T[i-1][1],T[i][1],(y-T[i-1][0])/(T[i][0]-T[i-1][0]));return T[T.length-1][1]};
 class Shop{
 constructor(lo){this.lo=lo;this.b={}}
-put(part,mat,g){const p=this.b[part]||(this.b[part]={});(p[mat]||(p[mat]=[])).push(g)}
+put(part,mat,g){if(this.grp&&part==='body')part=this.grp;const p=this.b[part]||(this.b[part]={});(p[mat]||(p[mat]=[])).push(g)}
 // take the source pieces: pick(mat,x,y,z of the middle)->material or null, warp(x,y,z)->[x,y,z], cut: nothing below this height
 take(list,pick,warp,cut){for(const[part,q]of list){const g=partGeo(q),P=g.attributes.position.array,N=g.attributes.normal.array,C=g.attributes.color.array,I=g.index.array,out={};
   const vert=(o,i)=>{let k=o.map.get(i);if(k==null){k=o.p.length/3;o.map.set(i,k);o.p.push(P[i*3],P[i*3+1],P[i*3+2]);o.n.push(N[i*3],N[i*3+1],N[i*3+2]);o.c.push(C[i*3])}return k};
@@ -66,12 +66,12 @@ truck2(s){const lo=s.lo;s.take(src('ch2',lo),(m,x,y,z)=>inGrille(m,x,y,z)?null:i
 truck3(s){const lo=s.lo;s.take(src('ch3',lo),(m,x,y,z)=>inGrille(m,x,y,z)?null:m==='paint'&&y<.735&&z>.5?'plastic':m,(x,y,z)=>{if(y>2.92)y=2.92+(y-2.92)*1.07;return[x,y,z]});
   face(s,'dark',.0);for(let i=-6;i<=6;i++){const x=i*.128;s.box('chrome',x,1.27,1.315,.034,1.12,.05,.012)}s.box('chrome',0,1.875,1.325,1.96,.085,.05,.02);s.box('chrome',0,.69,1.31,1.6,.05,.05,.015);s.box('plastic',0,1.27,1.335,1.62,.07,.04,.012);s.badge(0,1.875,1.36,1.1,'dark');
   // bull bar
-  s.tube('chrome',[[-.98,.40,1.40],[-.98,.98,1.45],[-.90,1.08,1.46],[.90,1.08,1.46],[.98,.98,1.45],[.98,.40,1.40]],.036,{t:.05});for(const x of[-.36,.36])s.tube('chrome',[[x,.40,1.40],[x,1.08,1.46]],.026);s.tube('chrome',[[-.98,.72,1.43],[.98,.72,1.43]],.026);for(const x of[-.66,.66])s.lamp(x,.90,1.46,.082);
+  s.grp='x_bull';s.tube('chrome',[[-.98,.40,1.40],[-.98,.98,1.45],[-.90,1.08,1.46],[.90,1.08,1.46],[.98,.98,1.45],[.98,.40,1.40]],.036,{t:.05});for(const x of[-.36,.36])s.tube('chrome',[[x,.40,1.40],[x,1.08,1.46]],.026);s.tube('chrome',[[-.98,.72,1.43],[.98,.72,1.43]],.026);for(const x of[-.66,.66])s.lamp(x,.90,1.46,.082);
   // sun visor, roof lamps, beacons, horns
-  s.skin('dark',(u,v)=>[(u*2-1)*1.09,lerp(2.90,2.70,v),1.31+v*.17-.05*Math.pow(u*2-1,4)],10,2,[0,3.4,.6]);s.skin('dark',(u,v)=>[(u*2-1)*1.09,lerp(2.885,2.685,v),1.305+v*.17-.05*Math.pow(u*2-1,4)],10,2,[0,3.4,2.6]);
-  s.tube('chrome',[[-.92,3.62,.62],[-.90,3.90,.66],[.90,3.90,.66],[.92,3.62,.62]],.024,{t:.05});for(let i=0;i<6;i++)s.lamp(-.75+i*.3,3.90,.70,.085);s.pair(k=>{s.cyl('lampO',k*.86,3.97,-.35,.085,.07,.17);s.cyl('dark',k*.86,3.865,-.35,.10,.10,.05);
-   s.cyl('chrome',k*.30,3.94,.02,.018,.075,.62,'z');s.cyl('chrome',k*1.0,2.45,-1.50,.075,.075,2.75);s.cyl('dark',k*1.0,1.75,-1.50,.095,.095,1.05);s.cyl('chrome',k*1.0,3.93,-1.56,.06,.075,.26);
-   s.box('paint',k*1.17,.62,-1.45,.05,.52,1.35,.022);s.box('chrome',k*1.20,.80,-1.45,.012,.04,1.3,0)});if(!lo)for(let i=0;i<4;i++)s.box('metal',0,.93,-1.75-i*.16,1.0,.012,.05,0)},
+  s.grp='x_visor';s.skin('dark',(u,v)=>[(u*2-1)*1.09,lerp(2.90,2.70,v),1.31+v*.17-.05*Math.pow(u*2-1,4)],10,2,[0,3.4,.6]);s.skin('dark',(u,v)=>[(u*2-1)*1.09,lerp(2.885,2.685,v),1.305+v*.17-.05*Math.pow(u*2-1,4)],10,2,[0,3.4,2.6]);
+  s.grp='x_roof';s.tube('chrome',[[-.92,3.62,.62],[-.90,3.90,.66],[.90,3.90,.66],[.92,3.62,.62]],.024,{t:.05});for(let i=0;i<6;i++)s.lamp(-.75+i*.3,3.90,.70,.085);s.pair(k=>{s.grp='x_bcn';s.cyl('lampO',k*.86,3.97,-.35,.085,.07,.17);s.cyl('dark',k*.86,3.865,-.35,.10,.10,.05);
+   s.grp='x_horn';s.cyl('chrome',k*.30,3.94,.02,.018,.075,.62,'z');s.grp='x_stack';s.cyl('chrome',k*1.0,2.45,-1.50,.075,.075,2.75);s.cyl('dark',k*1.0,1.75,-1.50,.095,.095,1.05);s.cyl('chrome',k*1.0,3.93,-1.56,.06,.075,.26);
+   s.grp=null;s.box('paint',k*1.17,.62,-1.45,.05,.52,1.35,.022);s.box('chrome',k*1.20,.80,-1.45,.012,.04,1.3,0)});if(!lo)for(let i=0;i<4;i++)s.box('metal',0,.93,-1.75-i*.16,1.0,.012,.05,0)},
 // Обрій E: electric, no grille at all, a band of light, closed sides
 truck5(s){const lo=s.lo;s.take(src('ch3',lo),(m,x,y,z,p)=>inGrille(m,x,y,z)?null:isLamp(m,x,y,z)||isVis(m,x,y,z)?'paint':isFog(m,y)?'paint':Math.abs(x)>1.17&&y>1.98&&y<2.95&&z>.6&&(m==='plastic'||m==='chrome')?null:m,(x,y,z)=>{if(y>2.80){const t=clamp((y-2.80)/.98,0,1);z-=.62*t*t*sm(-.4,1.2,z);x*=1-.06*t*t;y=2.80+(y-2.80)*.96}if(z>.8){const k=sm(.8,1.28,z)*Math.pow(Math.sin(Math.PI*clamp((y-.36)/2.0,0,1)),.8);z+=.17*k*(1-.35*Math.pow(clamp(Math.abs(x)/1.15,0,1),3))}return[x,y,z]});
   const Z=(x,y)=>tab(FZ,y)+.17*Math.pow(Math.sin(Math.PI*clamp((y-.36)/2.0,0,1)),.8)*(1-.35*Math.pow(clamp(Math.abs(x)/1.15,0,1),3));
@@ -101,7 +101,7 @@ truck4(s){const lo=s.lo,ZC=-1.5,ZR=-1.84,CUT=1.40;
    s.box('chrome',k*.93,1.06,.70,.40,.27,.22,.05);for(const x of[.84,1.02])s.lamp(k*x,1.06,.80,.075);s.box('chrome',k*.93,.86,.74,.12,.18,.10,.02);s.box('lampO',k*1.155,1.06,.72,.03,.12,.09,.01,{part:k>0?'blinkL':'blinkR'});
    // air cleaners and stacks
    s.cyl('chrome',k*1.13,1.78,-.36,.145,.145,.52);s.cyl('chrome',k*1.13,2.09,-.36,.145,.08,.10);s.cyl('chrome',k*1.13,1.48,-.36,.08,.145,.08);s.tube('dark',[[k*1.13,1.5,-.36],[k*1.0,1.42,-.30],[k*.8,1.42,-.2]],.05);
-   s.cyl('chrome',k*1.02,2.55,-2.98,.082,.082,3.0);s.cyl('metal',k*1.02,1.72,-2.98,.105,.105,1.0);s.tube('chrome',[[k*1.02,4.03,-2.98],[k*1.02,4.16,-3.0],[k*1.02,4.27,-3.10]],.08,{t:.5});for(const x of[.18,.52,.84])s.box('lampO',k*x,3.545,-.93,.09,.06,.10,.02)});s.box('metal',0,.945,-3.45,1.5,.02,1.15,0);
+   s.grp='x_stack';s.cyl('chrome',k*1.02,2.55,-2.98,.082,.082,3.0);s.cyl('metal',k*1.02,1.72,-2.98,.105,.105,1.0);s.tube('chrome',[[k*1.02,4.03,-2.98],[k*1.02,4.16,-3.0],[k*1.02,4.27,-3.10]],.08,{t:.5});s.grp=null;for(const x of[.18,.52,.84])s.box('lampO',k*x,3.545,-.93,.09,.06,.10,.02)});s.box('metal',0,.945,-3.45,1.5,.02,1.15,0);
   // bonnet: rounded sections from the grille back to the windscreen
   const hw=t=>lerp(.60,.985,Math.pow(t,.8)),ht=t=>lerp(1.60,2.03,sm(-.1,1.15,t)),hb=t=>lerp(.80,1.12,t),hz=t=>lerp(1.20,-.30,t);
   const hood=(u,v,o=0)=>{const a=u*Math.PI,e=2/4.2,c=Math.cos(a),sn=Math.sin(a),W=hw(v)+o,t=ht(v)+o,b=hb(v),q=Math.pow(sn,e);return[Math.sign(c)*Math.pow(Math.abs(c),e)*W,lerp(b,t,q)+(1-Math.abs(c))*.035*(1-v*.4),hz(v)]};
@@ -112,7 +112,7 @@ truck4(s){const lo=s.lo,ZC=-1.5,ZR=-1.84,CUT=1.40;
   for(let i=-5;i<=5;i++){const x=i*.092,t=1.60-.03-Math.pow(Math.abs(x)/.56,4)*.10;s.box('chrome',x,(t+.82)/2,1.285,.026,t-.82,.035,.008)}s.box('chrome',0,1.20,1.30,1.05,.03,.03,.008);s.badge(0,1.66,1.335,1.0);
   // bumper, tow hooks, plate, visor
   s.skin('chrome',(u,v)=>{const t=u*2-1,b=Math.pow(Math.abs(t),5);return[t*1.24,lerp(.34,.70,v),1.47-.30*b+.035*Math.sin(v*Math.PI)]},20,6,[0,.5,0]);s.skin('dark',(u,v)=>{const t=u*2-1,b=Math.pow(Math.abs(t),5);return[t*1.23,.695,lerp(1.02,1.47-.30*b,v)]},14,1,[0,-2,1]);s.box('dark',0,.52,1.18,1.7,.22,.36,.03);s.box('white',0,.47,1.512,.52,.11,.012,0);s.pair(k=>{s.lamp(k*.72,.56,1.485,.07);s.box('yellow',k*.98,.56,1.45,.15,.07,.05,.01)});
-  s.skin('chrome',(u,v)=>[(u*2-1)*1.08,lerp(2.93,2.70,v),1.28+ZC+v*.22-.06*Math.pow(u*2-1,4)],10,2,[0,3.4,-1.1]);s.skin('dark',(u,v)=>[(u*2-1)*1.075,lerp(2.915,2.685,v),1.275+ZC+v*.22-.06*Math.pow(u*2-1,4)],10,2,[0,3.4,1.2]);s.box('paint',0,2.81,1.18+ZC,2.12,.24,.16,.03);
+  s.grp='x_visor';s.skin('chrome',(u,v)=>[(u*2-1)*1.08,lerp(2.93,2.70,v),1.28+ZC+v*.22-.06*Math.pow(u*2-1,4)],10,2,[0,3.4,-1.1]);s.skin('dark',(u,v)=>[(u*2-1)*1.075,lerp(2.915,2.685,v),1.275+ZC+v*.22-.06*Math.pow(u*2-1,4)],10,2,[0,3.4,1.2]);s.grp=null;s.box('paint',0,2.81,1.18+ZC,2.12,.24,.16,.03);
   s.box('dark',0,1.75,1.10+ZC,1.95,.7,.10,.02)}};
 const M0={truck1:['ch2',2],truck2:['ch2',2],truck3:['ch3',3],truck4:['ch3',3],truck5:['ch3',3]},cache={};
 const BASE={2:{wb:2.76,axles:2,front:-1.35,back:1.22,f:-1.35,fifth:2.701,H:3.78,end:3.62,nose:0},3:{wb:2.76,axles:3,front:-1.35,back:1.22,f:-1.35,fifth:3.581,H:3.78,end:4.91,nose:0}},META={truck1:{H:3.2},truck2:{H:3.6},truck3:{front:-1.52,H:4.05},truck4:{wb:4.6,front:-1.53,back:2.85,f:.15,fifth:5.25,end:6.75,nose:1.5,H:4.3},truck5:{front:-1.50}};

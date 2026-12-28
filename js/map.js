@@ -169,7 +169,7 @@ function route(from,to,avoid){ // from:{x,z,h}, to:{x,z}; returns edges in order
   if(!A||!B){const f=(p)=>{let b=null,bd=1e9;for(const e of M.edges)for(let i=0;i<e.n;i+=2){const d=(e.X[i]-p.x)**2+(e.Z[i]-p.z)**2;if(d<bd){bd=d;b={e,s:i*e.step,tx:e.TX[i],tz:e.TZ[i]}}}return b};A=A||f(from);B=B||f(to)}
   if(A.e===B.e)return{legs:[{e:A.e,d:B.s>=A.s?1:-1,s0:A.s,s1:B.s}],km:Math.abs(A.s-B.s)*edgeKm(A.e)/A.e.len};
   const g=new Float64Array(M.nodes.length).fill(1e9),pr=new Array(M.nodes.length),done=new Uint8Array(M.nodes.length),open=[];
-  const cost=e=>edgeKm(e)/edgeLimit(e);const turn=from.h==null?0:(Math.sin(from.h)*A.tx+Math.cos(from.h)*A.tz);
+  const cost=e=>edgeKm(e)/edgeLimit(e)*(!avoid&&M.closed&&M.closed.has(e)?80:1);const turn=from.h==null?0:(Math.sin(from.h)*A.tx+Math.cos(from.h)*A.tz);
   const push=(n,c,p)=>{if(c<g[n.id]){g[n.id]=c;pr[n.id]=p;open.push(n)}};
   push(A.e.b,cost(A.e)*(1-A.s/A.e.len)+(turn<-.3?.15:0),null);push(A.e.a,cost(A.e)*A.s/A.e.len+(turn>.3?.15:0),null);
   let best=1e9,bn=null;while(open.length){let k=0;for(let i=1;i<open.length;i++)if(g[open[i].id]<g[open[k].id])k=i;const n=open.splice(k,1)[0];if(done[n.id])continue;done[n.id]=1;if(g[n.id]>best)break;

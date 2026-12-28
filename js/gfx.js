@@ -30,7 +30,7 @@ function merge(items,useUV){let nv=0,ni=0;for(const t of items){nv+=t.g.attribut
   const o=new THREE.BufferGeometry();o.setAttribute('position',new THREE.BufferAttribute(P,3));o.setAttribute('normal',new THREE.BufferAttribute(N,3));o.setAttribute('color',new THREE.BufferAttribute(C,3));if(U)o.setAttribute('uv',new THREE.BufferAttribute(U,2));o.setIndex(new THREE.BufferAttribute(I,1));return o}
 const lin=h=>{const c=new THREE.Color(h);return[c.r,c.g,c.b]};
 const bakeCache=new Map();
-function bake(name,over={},parts,m,only){const key=name+JSON.stringify([over,parts])+(only||'');let g=bakeCache.get(key);if(!g){const l=[];for(const p in MODELS[name]){if(p==='_meta'||(parts&&!parts.includes(p)))continue;for(const q of MODELS[name][p])if(!only||only(q))l.push({g:partGeo(q),c:over[q.m]||MATCOL[q.m]})}g=merge(l);bakeCache.set(key,g)}return m?{g,m}:g}
+function bake(name,over={},parts,m,only){const key=name+JSON.stringify([over,parts])+(only||'');let g=bakeCache.get(key);if(!g){const l=[];for(const p in MODELS[name]){if(p==='_meta'||(parts&&!parts.includes(p)&&!(p.startsWith('x_')&&parts.includes('body')&&!parts.includes('!'+p))))continue;for(const q of MODELS[name][p])if(!only||only(q))l.push({g:partGeo(q),c:over[q.m]||MATCOL[q.m]})}g=merge(l);bakeCache.set(key,g)}return m?{g,m}:g}
 const mtx=(x,y,z,ry=0,s=1,sy)=>new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),ry),new THREE.Vector3(s,sy||s,s));
 const cv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
 function tex(c,o={}){const t=new THREE.CanvasTexture(c);t.colorSpace=o.data?THREE.NoColorSpace:THREE.SRGBColorSpace;if(!o.clamp)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=o.an||G.maxAn||4;return t}

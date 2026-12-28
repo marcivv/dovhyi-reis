@@ -34,9 +34,10 @@ class Sound{constructor(){this.vol={eng:.7,fx:.8,mus:.5};this.st=0;this.B={};thi
  tone(f,d,v,ty='sine',dl=0){if(!this.ready)return;const c=this.c,o=c.createOscillator(),g=c.createGain(),t=c.currentTime+dl;o.type=ty;o.frequency.value=f;o.connect(g);g.connect(this.m);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v*this.vol.fx,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.start(t);o.stop(t+d+.05)}
  air(){this.play('air',.8)} hook(){this.play('hit',.45,.7);setTimeout(()=>this.play('hit',.25,1.1),130)} click(){this.play('tick',.3)} hit(k){const v=clamp(.15+k*.14,0,1);this.play('hit',v,.75+Math.random()*.2);if(k>1.6)this.play('crash',Math.min(.9,k*.13),.8+Math.random()*.25)}
  blast(on,p,v,cut,r){if(!this.ready||!this.B.horn)return;const c=this.c;if(on&&!this[p]){const s=c.createBufferSource(),g=c.createGain(),l=c.createBiquadFilter(),q=SOUNDS.horn;s.buffer=this.B.horn;s.loop=true;s.loopStart=q.a;s.loopEnd=q.b;s.playbackRate.value=r*.94;s.playbackRate.setTargetAtTime(r,c.currentTime,.04);l.type='lowpass';l.frequency.value=cut;g.gain.value=0;s.connect(l);l.connect(g);g.connect(this.m);s.start(0,q.a);this[p]={s,g}}const h=this[p];if(!h)return;if(on)this.set(h.g.gain,v*this.vol.fx,.035);else{this[p]=null;this.set(h.g.gain,0,.05);h.s.stop(c.currentTime+.4)}}
- horn(on){this.blast(!!on,'hn',1.5,9000,1)}
+ // one horn, two horns a third apart, or a deep chord of three
+ horn(on){const h=Game.P&&Game.P.tn?Game.P.tn.horn|0:0;this.blast(!!on,'hn',h?1.15:1.5,9000,h>1?.84:1);this.blast(!!on&&h>0,'hn2',.85,9000,h>1?1.06:1.26);this.blast(!!on&&h>1,'hn3',.85,7000,.67)}
  // a friend's horn at a distance, and the click of the radio set
- far(v){this.blast(v>0,'fh',1.1*v,1100,.9)}
+ far(v,h=0){this.blast(v>0,'fh',(h?.85:1.1)*v,1100,h>1?.78:.9);this.blast(v>0&&h>0,'fh2',.6*v,1100,h>1?.98:1.14);this.blast(v>0&&h>1,'fh3',.6*v,1000,.62)}
  radio(){this.noise(1800,.9,.1,.09);this.tone(640,.06,.04,'square',.05);this.tone(860,.07,.04,'square',.12)}
  ok(){[523,659,784,1047].forEach((f,i)=>this.tone(f,.35,.09,'triangle',i*.09))} bad(){this.tone(220,.3,.12,'square');this.tone(165,.45,.12,'square',.16)} ui(){this.tone(880,.05,.035,'triangle')}
  station(i){this.st=(i+STATIONS.length)%STATIONS.length;this.nt=0;this.step=0;Mus.tune();const s=STATIONS[this.st];try{localStorage.setItem('dovhyi-reis-st',s.own?'own':s.url||s.n)}catch(_){}return this.name()}
